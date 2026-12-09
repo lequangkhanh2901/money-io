@@ -1,0 +1,25 @@
+{
+  "name": "@money-io/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@stylexjs/stylex": "0.19.1",
+    "@tanstack/react-router": "1.170.46",
+    "hono": "4.13.16",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@money-io/api": "workspace:*",
+    "@stylexjs/unplugin": "0.19.1",
+    "@tanstack/router-plugin": "1.168.48",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.2.1",
+    "vite": "8.3.5"
+  }
+}

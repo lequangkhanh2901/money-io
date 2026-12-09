@@ -1,0 +1,14 @@
+{
+  "name": "money-io",
+  "main": "apps/api/src/index.ts",
+  "compatibility_date": "2026-07-04",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "money-io-dev",
+      "database_id": "035826fa-0eda-4117-bdd1-a288d6a2dd90",
+      "migrations_dir": "apps/api/migrations",
+      "remote": true,
+    },
+  ],
+}
