@@ -2,11 +2,16 @@
   "name": "money-io",
   "main": "apps/api/src/index.ts",
   "compatibility_date": "2026-07-04",
+  "assets": {
+    "directory": "./apps/web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api", "/api/*"],
+  },
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "money-io-dev",
-      "database_id": "035826fa-0eda-4117-bdd1-a288d6a2dd90",
+      "database_name": "money-io",
+      "database_id": "43fc2b5a-c9a5-4dd1-b058-1ca060653ed7",
       "migrations_dir": "apps/api/migrations",
       "remote": true,
     },
