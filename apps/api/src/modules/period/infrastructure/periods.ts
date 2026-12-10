@@ -12,17 +12,22 @@ export type Period = {
 }
 
 export async function listPeriods(db: UserDatabase, { page, limit }: { page?: number; limit?: number }) {
-  if (page === undefined || limit === undefined) {
-    const { results: periods } = await db.prepare('SELECT * FROM periods ORDER BY rowid DESC').bind().all<Period>()
-    return { periods, activePeriod: periods.find(period => period.status === 'active') ?? null, total: periods.length }
-  }
+  const paginated = page !== undefined && limit !== undefined
+  const listSql = 'SELECT * FROM periods ORDER BY rowid DESC'
+  const list = paginated
+    ? db.prepare(`${listSql} LIMIT ? OFFSET ?`).bind(limit, (page - 1) * limit)
+    : db.prepare(listSql).bind()
 
   const [{ results: periods }, activePeriod, count] = await Promise.all([
-    db.prepare('SELECT * FROM periods ORDER BY rowid DESC LIMIT ? OFFSET ?').bind(limit, (page - 1) * limit).all<Period>(),
-    db.prepare("SELECT * FROM periods WHERE status = 'active'").bind().first<Period>(),
-    db.prepare('SELECT COUNT(*) AS total FROM periods').bind().first<{ total: number }>(),
+    list.all<Period>(),
+    db.prepare(`
+      SELECT p.*, b.balance AS current_balance
+      FROM periods AS p JOIN period_balances AS b ON b.id = p.id
+      WHERE p.status = 'active'
+    `).bind().first<Period & { current_balance: number }>(),
+    paginated ? db.prepare('SELECT COUNT(*) AS total FROM periods').bind().first<{ total: number }>() : null,
   ])
-  return { periods, activePeriod, total: count?.total ?? 0 }
+  return { periods, activePeriod, total: count?.total ?? periods.length }
 }
 
 export function findPeriod(db: UserDatabase, id: string) {

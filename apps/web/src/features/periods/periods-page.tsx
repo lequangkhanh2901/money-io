@@ -50,6 +50,12 @@ export function PeriodsPage() {
         )}
       </header>
       {error && <p role="alert" {...stylex.props(styles.error)}>{error}</p>}
+      {activePeriod && (
+        <section aria-labelledby="current-balance-title" {...stylex.props(styles.panel, balanceStyles.summary)}>
+          <h2 id="current-balance-title" {...stylex.props(balanceStyles.label)}>Current balance</h2>
+          <p {...stylex.props(balanceStyles.amount)}>{activePeriod.current_balance.toLocaleString()}</p>
+        </section>
+      )}
       <div {...stylex.props(styles.panel)} aria-busy={pending}>
         <div role="region" aria-label="Periods table" tabIndex={0} {...stylex.props(styles.tableScroll)}>
           <table aria-label="Periods" {...stylex.props(styles.table)}>
@@ -81,3 +87,14 @@ export function PeriodsPage() {
     </section>
   )
 }
+
+const balanceStyles = stylex.create({
+  summary: { padding: { default: 24, '@media (max-width: 640px)': 16 } },
+  label: { margin: 0, fontSize: 16 },
+  amount: {
+    margin: '4px 0 0',
+    fontSize: 'clamp(22px, 6vw, 32px)',
+    fontWeight: 750,
+    overflowWrap: 'anywhere',
+  },
+})
