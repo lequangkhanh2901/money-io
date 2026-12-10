@@ -5,6 +5,7 @@ export type InvoiceFields = {
   amount: number
   user_id: string | null
   invoice_date: string
+  note: string | null
 }
 
 export type Invoice = InvoiceFields & {
@@ -40,23 +41,24 @@ export function findInvoice(db: UserDatabase, id: string) {
 
 export function insertInvoice(db: UserDatabase, id: string, periodId: string, fields: InvoiceFields) {
   return db.prepare(`
-    INSERT INTO invoices (id, period_id, type, amount, user_id, invoice_date)
-    SELECT ?, id, ?, ?, NULLIF(?, ''), ? FROM (${activePeriod}) WHERE id = ?
+    INSERT INTO invoices (id, period_id, type, amount, user_id, invoice_date, note)
+    SELECT ?, id, ?, ?, NULLIF(?, ''), ?, NULLIF(?, '') FROM (${activePeriod}) WHERE id = ?
     RETURNING *
-  `).bind(id, fields.type, fields.amount, fields.user_id ?? '', fields.invoice_date, periodId).first<Invoice>()
+  `).bind(id, fields.type, fields.amount, fields.user_id ?? '', fields.invoice_date, fields.note ?? '', periodId).first<Invoice>()
 }
 
 export function updateInvoice(db: UserDatabase, previous: Invoice, fields: InvoiceFields) {
   return db.prepare(`
     UPDATE invoices
-    SET type = ?, amount = ?, user_id = NULLIF(?, ''), invoice_date = ?,
+    SET type = ?, amount = ?, user_id = NULLIF(?, ''), invoice_date = ?, note = NULLIF(?, ''),
         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
     WHERE id = ? AND period_id IN (${activePeriod})
       AND type = ? AND amount = ? AND user_id IS NULLIF(?, '') AND invoice_date = ?
+      AND note IS NULLIF(?, '')
     RETURNING *
   `).bind(
-    fields.type, fields.amount, fields.user_id ?? '', fields.invoice_date,
-    previous.id, previous.type, previous.amount, previous.user_id ?? '', previous.invoice_date,
+    fields.type, fields.amount, fields.user_id ?? '', fields.invoice_date, fields.note ?? '',
+    previous.id, previous.type, previous.amount, previous.user_id ?? '', previous.invoice_date, previous.note ?? '',
   ).first<Invoice>()
 }
 

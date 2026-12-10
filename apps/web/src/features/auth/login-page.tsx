@@ -186,7 +186,7 @@ const styles = stylex.create({
     outlineOffset: 2,
   },
   button: {
-    minHeight: 48,
+    minHeight: { default: 48, "@media (max-width: 640px)": 40 },
     marginBlockStart: 4,
     borderWidth: 0,
     borderRadius: 9,

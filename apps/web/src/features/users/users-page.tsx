@@ -1,3 +1,5 @@
+import { Pagination } from "../../components/pagination";
+import { Button, Input, Select } from "../../components/form-controls";
 import * as stylex from "@stylexjs/stylex";
 import type { InferResponseType } from "hono/client";
 import { useEffect, useState, type SubmitEvent } from "react";
@@ -60,27 +62,26 @@ export function UsersPage() {
     setFilters({ q: String(form.get("q")).trim(), status: String(form.get("status")), page: 1 });
   }
 
-  const pageCount = Math.max(1, Math.ceil((list?.total ?? 0) / pageSize));
 
   return (
     <section aria-labelledby="users-title" {...stylex.props(styles.page)}>
       <div {...stylex.props(styles.heading)}>
         <h1 id="users-title" {...stylex.props(styles.title)}>Users</h1>
-        <button type="button" disabled={!canCreate} onClick={() => setShowCreate(true)} {...stylex.props(styles.button, styles.primary)}>
+        <Button disabled={!canCreate} onClick={() => setShowCreate(true)} primary>
           Create user
-        </button>
+        </Button>
       </div>
       <div {...stylex.props(styles.panel)} aria-busy={loading}>
         <form onSubmit={search} {...stylex.props(styles.toolbar)}>
-          <input type="search" name="q" maxLength={254} aria-label="Search users" placeholder="Search name or email" {...stylex.props(styles.field, styles.search)} />
-          <select name="status" aria-label="User status" {...stylex.props(styles.field)}>
+          <Input type="search" name="q" maxLength={254} aria-label="Search users" placeholder="Search name or email" toolbarSearch />
+          <Select name="status" aria-label="User status">
             <option value="">All statuses</option>
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
-          </select>
-          <button type="submit" {...stylex.props(styles.button)}>Search</button>
+          </Select>
+          <Button type="submit">Search</Button>
         </form>
-        <div {...stylex.props(styles.tableScroll)}>
+        <div role="region" aria-label="Users table" tabIndex={0} {...stylex.props(styles.tableScroll)}>
           <table aria-label="Users" {...stylex.props(styles.table)}>
             <thead>
               <tr>
@@ -112,14 +113,9 @@ export function UsersPage() {
             </tbody>
           </table>
         </div>
-        <nav aria-label="User pagination" {...stylex.props(styles.pagination)}>
-          <span>{list?.total ?? 0} users</span>
-          <div {...stylex.props(styles.actions)}>
-            <button type="button" disabled={loading || page <= 1} onClick={() => setFilters({ ...filters, page: page - 1 })} {...stylex.props(styles.button)}>Previous</button>
-            <span>Page {page} of {pageCount}</span>
-            <button type="button" disabled={loading || page >= pageCount} onClick={() => setFilters({ ...filters, page: page + 1 })} {...stylex.props(styles.button)}>Next</button>
-          </div>
-        </nav>
+        <Pagination label="User pagination" itemName="users" page={page} pageSize={pageSize}
+          total={list?.total ?? 0} disabled={loading}
+          onPageChange={page => setFilters({ ...filters, page })} />
       </div>
       {showCreate && <CreateUserDialog
         onClose={() => setShowCreate(false)}

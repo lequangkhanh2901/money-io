@@ -55,7 +55,9 @@ for (const page of ["/invoices", "/periods"]) {
           ? Response.json({ user: { id: "regular-user", role: "user" } })
           : new Response(null, { status: 401 });
       }
-      if (path === "/api/periods") return Response.json({ periods: [], activePeriod: null });
+      if (path === (page === "/periods" ? "/api/periods?page=1&limit=20" : "/api/periods")) {
+        return Response.json({ periods: [], activePeriod: null, total: 0 });
+      }
       if (path.startsWith("/api/invoices?")) return Response.json({ invoices: [], total: 0 });
       throw new Error(`Unexpected request: ${path}`);
     });

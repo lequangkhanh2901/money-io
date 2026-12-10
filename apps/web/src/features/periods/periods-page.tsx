@@ -1,15 +1,19 @@
+import { Pagination } from '../../components/pagination'
+import { Button } from '../../components/form-controls'
 import * as stylex from '@stylexjs/stylex'
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { apiClient } from '../../services/api-client'
-import { calendarDate, readError } from '../ledger'
+import { calendarDate, periodPageSize, readError } from '../ledger'
 import { styles } from '../management-styles'
 
 const route = getRouteApi('/_app/periods')
 
 export function PeriodsPage() {
   const { currentUser } = route.useRouteContext()
-  const { periods, activePeriod } = route.useLoaderData()
+  const { periods, activePeriod, total } = route.useLoaderData()
+  const { page = 1 } = route.useSearch()
+  const navigate = route.useNavigate()
   const router = useRouter()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -40,35 +44,39 @@ export function PeriodsPage() {
           <Link to="/invoices" search={{ page: 1 }}>Invoices</Link>
         </div>
         {currentUser?.role === 'super_admin' && (
-          <button type="button" disabled={pending} onClick={() => void changePeriod()} {...stylex.props(styles.button, styles.primary)}>
+          <Button disabled={pending} onClick={() => void changePeriod()} primary>
             {activePeriod ? 'Finish period' : 'Start period'}
-          </button>
+          </Button>
         )}
       </header>
       {error && <p role="alert" {...stylex.props(styles.error)}>{error}</p>}
-      <div {...stylex.props(styles.panel, styles.tableScroll)} aria-busy={pending}>
-        <table aria-label="Periods" {...stylex.props(styles.table)}>
-          <thead><tr>
-            {['Opened', 'Closed', 'Status', 'Opening balance', 'Closing balance', 'Invoices'].map(column =>
-              <th key={column} scope="col" {...stylex.props(styles.cell, styles.tableHead)}>{column}</th>,
-            )}
-          </tr></thead>
-          <tbody>
-            {periods.length === 0 && <tr><td colSpan={6} {...stylex.props(styles.empty)}>No periods yet.</td></tr>}
-            {periods.map(period => <tr key={period.id}>
-              <th scope="row" {...stylex.props(styles.cell)}><time dateTime={period.start_at}>{calendarDate(period.start_at)}</time></th>
-              <td {...stylex.props(styles.cell)}>{period.end_at ? <time dateTime={period.end_at}>{calendarDate(period.end_at)}</time> : '—'}</td>
-              <td {...stylex.props(styles.cell)}>
-                <span {...stylex.props(styles.status, period.status === 'active' ? styles.active : styles.inactive)}>
-                  {period.status === 'active' ? 'Active' : 'Completed'}
-                </span>
-              </td>
-              <td {...stylex.props(styles.cell)}>{period.start_value.toLocaleString()}</td>
-              <td {...stylex.props(styles.cell)}>{period.end_value?.toLocaleString() ?? '—'}</td>
-              <td {...stylex.props(styles.cell)}><Link to="/invoices" search={{ period: period.id, page: 1 }}>View invoices</Link></td>
-            </tr>)}
-          </tbody>
-        </table>
+      <div {...stylex.props(styles.panel)} aria-busy={pending}>
+        <div role="region" aria-label="Periods table" tabIndex={0} {...stylex.props(styles.tableScroll)}>
+          <table aria-label="Periods" {...stylex.props(styles.table)}>
+            <thead><tr>
+              {['Opened', 'Closed', 'Status', 'Opening balance', 'Closing balance', 'Invoices'].map(column =>
+                <th key={column} scope="col" {...stylex.props(styles.cell, styles.tableHead)}>{column}</th>,
+              )}
+            </tr></thead>
+            <tbody>
+              {periods.length === 0 && <tr><td colSpan={6} {...stylex.props(styles.empty)}>{total === 0 ? 'No periods yet.' : 'No periods on this page.'}</td></tr>}
+              {periods.map(period => <tr key={period.id}>
+                <th scope="row" {...stylex.props(styles.cell)}><time dateTime={period.start_at}>{calendarDate(period.start_at)}</time></th>
+                <td {...stylex.props(styles.cell)}>{period.end_at ? <time dateTime={period.end_at}>{calendarDate(period.end_at)}</time> : '—'}</td>
+                <td {...stylex.props(styles.cell)}>
+                  <span {...stylex.props(styles.status, period.status === 'active' ? styles.active : styles.inactive)}>
+                    {period.status === 'active' ? 'Active' : 'Completed'}
+                  </span>
+                </td>
+                <td {...stylex.props(styles.cell)}>{period.start_value.toLocaleString()}</td>
+                <td {...stylex.props(styles.cell)}>{period.end_value?.toLocaleString() ?? '—'}</td>
+                <td {...stylex.props(styles.cell)}><Link to="/invoices" search={{ period: period.id, page: 1 }}>View invoices</Link></td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>
+        <Pagination label="Period pagination" itemName="periods" page={page} pageSize={periodPageSize}
+          total={total} disabled={pending} onPageChange={page => void navigate({ search: { page } })} />
       </div>
     </section>
   )

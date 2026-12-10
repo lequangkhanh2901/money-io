@@ -24,6 +24,7 @@ test('invoice assignment, backdating, listing and closed-period protection', asy
     expect(defaulted.status).toBe(201)
     const { invoice: personal } = await defaulted.json()
     expect(personal.user_id).toBe(userId)
+    expect(personal.note).toBeNull()
     expect(personal.invoice_date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     const backdated = await request('/invoices', 'POST', { ...income, user_id: adminId, invoice_date: '2024-02-29' })
     expect(backdated.status).toBe(201)
@@ -49,6 +50,38 @@ test('invoice assignment, backdating, listing and closed-period protection', asy
     const list = await request(`/invoices?period_id=${period.id}&limit=1`, 'GET', undefined, userId)
     expect(list.status).toBe(200)
     expect(await list.json()).toEqual({ invoices: [{ ...personal, user_name: 'User' }], total: 1 })
+  } finally {
+    sqlite.close()
+  }
+})
+
+test('invoice notes can be added, edited, and cleared', async () => {
+  const { request, sqlite } = await ledgerFixture()
+  try {
+    const { period } = await (await request('/periods/start', 'POST')).json()
+    const input = { period_id: period.id, type: 'out', amount: 10 }
+    expect((await request('/invoices', 'POST', { ...input, note: 42 })).status).toBe(400)
+    expect((await request('/invoices', 'POST', { ...input, note: 'a'.repeat(1001) })).status).toBe(400)
+    const created = await request('/invoices', 'POST', { ...input, note: 'Office supplies' }, userId)
+    expect(created.status).toBe(201)
+    const { invoice } = await created.json()
+    expect(invoice.note).toBe('Office supplies')
+    const path = `/invoices/${invoice.id}`
+    expect((await request(path, 'PATCH', { note: false })).status).toBe(400)
+    for (const [patch, note] of [
+      [{ note: 'Printer paper' }, 'Printer paper'],
+      [{ amount: 20 }, 'Printer paper'],
+      [{ note: ' ' }, null],
+      [{ note: 'Receipts attached' }, 'Receipts attached'],
+      [{ note: null }, null],
+    ] as const) {
+      const updated = await request(path, 'PATCH', patch)
+      expect(updated.status).toBe(200)
+      expect((await updated.json()).invoice.note).toBe(note)
+      const listed = await request('/invoices')
+      expect(listed.status).toBe(200)
+      expect((await listed.json()).invoices[0].note).toBe(note)
+    }
   } finally {
     sqlite.close()
   }

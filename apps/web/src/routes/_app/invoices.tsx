@@ -15,7 +15,7 @@ export const Route = createFileRoute('/_app/invoices')({
   async loader({ deps, abortController }) {
     const options = { init: { signal: abortController.signal } }
     const [periods, invoices] = await Promise.all([
-      apiClient.api.periods.$get(undefined, options),
+      apiClient.api.periods.$get({ query: {} }, options),
       apiClient.api.invoices.$get({ query: { period_id: deps.period, page: String(deps.page), limit: String(invoicePageSize) } }, options),
     ])
     if (!periods.ok || !invoices.ok) throw new Error('Could not load invoices.')

@@ -1,3 +1,4 @@
+import { Button, Input, Select } from "../../components/form-controls";
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { apiClient } from "../../services/api-client";
@@ -54,25 +55,25 @@ export function CreateUserDialog({ onClose, onCreated }: {
       <h2 id="create-user-title" {...stylex.props(styles.dialogTitle)}>Create user</h2>
       <form onSubmit={submit} aria-busy={pending} {...stylex.props(styles.form)}>
         <label {...stylex.props(styles.label)}>Full name
-          <input name="fullname" autoComplete="off" required {...stylex.props(styles.field)} />
+          <Input name="fullname" autoComplete="off" required />
         </label>
         <label {...stylex.props(styles.label)}>Email
-          <input name="email" type="email" autoComplete="off" required maxLength={254} {...stylex.props(styles.field)} />
+          <Input name="email" type="email" autoComplete="off" required maxLength={254} />
         </label>
         <label {...stylex.props(styles.label)}>Password
-          <input name="password" type="password" autoComplete="new-password" required minLength={6} maxLength={72} {...stylex.props(styles.field)} />
+          <Input name="password" type="password" autoComplete="new-password" required minLength={6} maxLength={72} />
         </label>
         <label {...stylex.props(styles.label)}>Role
-          <select name="role" {...stylex.props(styles.field)}>
+          <Select name="role">
             <option value="user">User</option>
             <option value="super_admin">Super admin</option>
-          </select>
+          </Select>
         </label>
         <label><input name="isActive" type="checkbox" defaultChecked /> Active</label>
         {error && <p role="alert" {...stylex.props(styles.error)}>{error}</p>}
         <div {...stylex.props(styles.actions)}>
-          <button type="button" disabled={pending} onClick={onClose} {...stylex.props(styles.button)}>Cancel</button>
-          <button type="submit" disabled={pending} {...stylex.props(styles.button, styles.primary)}>{pending ? "Creating…" : "Create user"}</button>
+          <Button disabled={pending} onClick={onClose}>Cancel</Button>
+          <Button type="submit" disabled={pending} primary>{pending ? "Creating…" : "Create user"}</Button>
         </div>
       </form>
     </dialog>

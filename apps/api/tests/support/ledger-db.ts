@@ -9,7 +9,7 @@ export const userId = '01900000-0000-7000-8000-000000000002'
 export async function ledgerFixture() {
   const sqlite = new Database()
   sqlite.run('PRAGMA foreign_keys = ON')
-  for (const migration of ['0001_create_users.sql', '0002_create_invoices_and_periods.sql']) {
+  for (const migration of ['0001_create_users.sql', '0002_create_invoices_and_periods.sql', '0003_add_invoice_note.sql']) {
     sqlite.exec(await Bun.file(new URL(`../../migrations/${migration}`, import.meta.url)).text())
   }
   const insert = sqlite.query('INSERT INTO users (id, fullname, email, password, role) VALUES (?, ?, ?, ?, ?)')

@@ -11,9 +11,18 @@ export type Period = {
   updated_at: string
 }
 
-export async function listPeriods(db: UserDatabase) {
-  const { results: periods } = await db.prepare('SELECT * FROM periods ORDER BY rowid DESC').bind().all<Period>()
-  return { periods, activePeriod: periods.find(period => period.status === 'active') ?? null }
+export async function listPeriods(db: UserDatabase, { page, limit }: { page?: number; limit?: number }) {
+  if (page === undefined || limit === undefined) {
+    const { results: periods } = await db.prepare('SELECT * FROM periods ORDER BY rowid DESC').bind().all<Period>()
+    return { periods, activePeriod: periods.find(period => period.status === 'active') ?? null, total: periods.length }
+  }
+
+  const [{ results: periods }, activePeriod, count] = await Promise.all([
+    db.prepare('SELECT * FROM periods ORDER BY rowid DESC LIMIT ? OFFSET ?').bind(limit, (page - 1) * limit).all<Period>(),
+    db.prepare("SELECT * FROM periods WHERE status = 'active'").bind().first<Period>(),
+    db.prepare('SELECT COUNT(*) AS total FROM periods').bind().first<{ total: number }>(),
+  ])
+  return { periods, activePeriod, total: count?.total ?? 0 }
 }
 
 export function findPeriod(db: UserDatabase, id: string) {

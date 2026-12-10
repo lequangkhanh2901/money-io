@@ -5,6 +5,7 @@ export type Period = InferResponseType<typeof apiClient.api.periods.$get, 200>['
 export type ListedInvoice = InferResponseType<typeof apiClient.api.invoices.$get, 200>['invoices'][number]
 
 export const invoicePageSize = 20
+export const periodPageSize = 20
 
 const businessDate = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Ho_Chi_Minh',

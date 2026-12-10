@@ -1,3 +1,4 @@
+import { Button, Input, Select, Textarea } from '../../components/form-controls'
 import * as stylex from '@stylexjs/stylex'
 import type { InferResponseType } from 'hono/client'
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
@@ -36,26 +37,26 @@ function IncomeUserPicker({ selected, onSelect }: {
     <fieldset {...stylex.props(styles.form)}>
       <legend>Income user</legend>
       <label {...stylex.props(styles.label)}>Search by name or email
-        <input type="search" maxLength={254} value={search.q}
-          onChange={event => setSearch({ q: event.target.value, page: 1 })} {...stylex.props(styles.field)} />
+        <Input type="search" maxLength={254} value={search.q}
+          onChange={event => setSearch({ q: event.target.value, page: 1 })} />
       </label>
       <label {...stylex.props(styles.label)}>User
-        <select required value={selected?.id ?? ''} onChange={event => {
+        <Select required value={selected?.id ?? ''} onChange={event => {
           const user = list?.users.find(candidate => candidate.id === event.target.value)
           if (user) onSelect(user)
-        }} {...stylex.props(styles.field)}>
+        }}>
           <option value="" disabled>{list ? 'Select a user' : 'Loading users…'}</option>
           {selected && !list?.users.some(user => user.id === selected.id) && <option value={selected.id}>{selected.fullname}</option>}
           {list?.users.map(user => <option key={user.id} value={user.id}>{user.fullname} ({user.email})</option>)}
-        </select>
+        </Select>
       </label>
       {error && <span role="alert">{error}</span>}
       {list?.users.length === 0 && <span>No matching users.</span>}
       <div {...stylex.props(styles.actions)}>
-        <button type="button" disabled={!list || search.page === 1}
-          onClick={() => setSearch({ ...search, page: search.page - 1 })} {...stylex.props(styles.button)}>Previous users</button>
-        <button type="button" disabled={!list || search.page * list.limit >= list.total}
-          onClick={() => setSearch({ ...search, page: search.page + 1 })} {...stylex.props(styles.button)}>Next users</button>
+        <Button disabled={!list || search.page === 1}
+          onClick={() => setSearch({ ...search, page: search.page - 1 })}>Previous users</Button>
+        <Button disabled={!list || search.page * list.limit >= list.total}
+          onClick={() => setSearch({ ...search, page: search.page + 1 })}>Next users</Button>
       </div>
     </fieldset>
   )
@@ -92,6 +93,7 @@ export function InvoiceForm({ period, invoice, isAdmin, onClose, onSaved, onConf
       type,
       amount: Number(form.get('amount')),
       invoice_date: String(form.get('invoice_date')),
+      note: String(form.get('note')),
       user_id: isAdmin && type === 'in' ? user?.id : undefined,
     }
     setPending(true)
@@ -123,26 +125,29 @@ export function InvoiceForm({ period, invoice, isAdmin, onClose, onSaved, onConf
       <h2 id="invoice-form-title" {...stylex.props(styles.dialogTitle)}>{invoice ? 'Edit invoice' : 'Create invoice'}</h2>
       <form onSubmit={submit} aria-busy={pending} {...stylex.props(styles.form)}>
         <label {...stylex.props(styles.label)}>Type
-          <select value={type} onChange={event => setType(event.target.value === 'out' ? 'out' : 'in')} {...stylex.props(styles.field)}>
+          <Select value={type} onChange={event => setType(event.target.value === 'out' ? 'out' : 'in')}>
             <option value="in">Income</option>
             <option value="out">Expense</option>
-          </select>
+          </Select>
         </label>
         <label {...stylex.props(styles.label)}>Amount
-          <input name="amount" type="number" required min={1} max={Number.MAX_SAFE_INTEGER} step={1}
-            defaultValue={invoice?.amount} {...stylex.props(styles.field)} />
+          <Input name="amount" type="number" required min={1} max={Number.MAX_SAFE_INTEGER} step={1}
+            defaultValue={invoice?.amount} />
         </label>
         <label {...stylex.props(styles.label)}>Invoice date
-          <input name="invoice_date" type="date" required min={calendarDate(period.start_at)} max={today}
-            defaultValue={invoice?.invoice_date ?? today} {...stylex.props(styles.field)} />
+          <Input name="invoice_date" type="date" required min={calendarDate(period.start_at)} max={today}
+            defaultValue={invoice?.invoice_date ?? today} />
+        </label>
+        <label {...stylex.props(styles.label)}>Note (optional)
+          <Textarea name="note" rows={3} maxLength={1000} defaultValue={invoice?.note ?? ''} />
         </label>
         {isAdmin && type === 'in' && <IncomeUserPicker selected={user} onSelect={setUser} />}
         {error && <p role="alert" {...stylex.props(styles.error)}>{error}</p>}
         <div {...stylex.props(styles.actions)}>
-          <button type="button" disabled={pending} onClick={onClose} {...stylex.props(styles.button)}>Cancel</button>
-          <button type="submit" disabled={pending} {...stylex.props(styles.button, styles.primary)}>
+          <Button disabled={pending} onClick={onClose}>Cancel</Button>
+          <Button type="submit" disabled={pending} primary>
             {pending ? 'Saving…' : 'Save invoice'}
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>

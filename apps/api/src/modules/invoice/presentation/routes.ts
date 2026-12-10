@@ -29,7 +29,7 @@ export const invoiceRoutes = new Hono<ProtectedEnv>()
   .post('/', bodyLimit({ maxSize: 8192 }), validateCreate, async c => {
     const db = c.env.DB!
     const actor = c.get('authenticatedUser')
-    const { period_id, type, amount, invoice_date, user_id } = c.req.valid('json')
+    const { period_id, type, amount, invoice_date, user_id, note } = c.req.valid('json')
     const period = await findPeriod(db, period_id)
     if (period?.status !== 'active') return c.json(inactive, 409)
 
@@ -41,7 +41,9 @@ export const invoiceRoutes = new Hono<ProtectedEnv>()
     if (type === 'in' && (!assignedUser || (actor.role === 'super_admin' && !(await findUserById(db, assignedUser))))) {
       return c.json(invalidUser, 400)
     }
-    const invoice = await insertInvoice(db, uuidV7(), period_id, { type, amount, user_id: assignedUser ?? null, invoice_date: date })
+    const invoice = await insertInvoice(db, uuidV7(), period_id, {
+      type, amount, user_id: assignedUser ?? null, invoice_date: date, note: note?.trim() || null,
+    })
     if (!invoice) return c.json(inactive, 409)
     return c.json({ invoice }, 201)
   })
@@ -52,13 +54,18 @@ export const invoiceRoutes = new Hono<ProtectedEnv>()
     const period = await findPeriod(db, previous.period_id)
     if (period?.status !== 'active') return c.json(inactive, 409)
 
-    const { type = previous.type, amount = previous.amount, invoice_date = previous.invoice_date, user_id = previous.user_id } = c.req.valid('json')
+    const {
+      type = previous.type, amount = previous.amount, invoice_date = previous.invoice_date,
+      user_id = previous.user_id, note = previous.note,
+    } = c.req.valid('json')
     if (!validInvoiceDate(invoice_date, period.start_at, invoiceDate(new Date()))) return c.json(invalidDate, 400)
 
     const assignedUser = type === 'out' ? null : user_id
     if (type === 'in' && (!assignedUser || !(await findUserById(db, assignedUser)))) return c.json(invalidUser, 400)
 
-    const invoice = await updateInvoice(db, previous, { type, amount, user_id: assignedUser, invoice_date })
+    const invoice = await updateInvoice(db, previous, {
+      type, amount, user_id: assignedUser, invoice_date, note: note?.trim() || null,
+    })
     if (!invoice) return c.json({ error: 'The invoice or period changed. Refresh and try again.' }, 409)
     return c.json({ invoice }, 200)
   })
